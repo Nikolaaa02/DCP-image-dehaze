@@ -40,7 +40,7 @@ private:
 
 	void processing_thread();
 	void process_image();
-	void process_output_row(std_uint32_t output_y);
+	void process_output_row(std::uint32_t output_y);
 
 	bool bram_read(std::uint64_t address, unsigned char* data, unsigned int length);
 	bool bram_write(std::uint64_t address, const unsigned char* data, unsigned int length);
