@@ -73,7 +73,7 @@ void TransmissionAccelerator::control_b_transport(tlm::tlm_generic_payload& tran
 
 			case IP_REG_AIRLIGHT_G:
                                 if(value > 255){
-                                        trans.set_response_status(tlm::TLM_GENE>
+                                        trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
                                         return;
                                 }
 
@@ -82,7 +82,7 @@ void TransmissionAccelerator::control_b_transport(tlm::tlm_generic_payload& tran
 
 			case IP_REG_AIRLIGHT_R:
                                 if(value > 255){
-                                        trans.set_response_status(tlm::TLM_GENE>
+                                        trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
                                         return;
                                 }
 
@@ -160,7 +160,7 @@ bool TransmissionAccelerator::bram_read(std::uint64_t address, unsigned char* da
 
 bool TransmissionAccelerator::bram_write(std::uint64_t address, const unsigned char* data, unsigned int length){
 	if(data == nullptr || length == 0)
-		retunr false;
+		return false;
 
         tlm::tlm_generic_payload trans;
         sc_core::sc_time delay = sc_core::SC_ZERO_TIME;
@@ -212,7 +212,7 @@ void TransmissionAccelerator::process_image(){
 		return;
 	}
 
-	static_cast<std::size_t>(width) * sizeof(dcp::dark_min_t);
+	const std::size_t row_bytes = static_cast<std::size_t>(width) * sizeof(dcp::dark_min_t);
 
 	std::vector<dcp::dark_min_t> input_row(width);
 
@@ -225,7 +225,7 @@ void TransmissionAccelerator::process_image(){
 
 		const std::uint32_t slot = y % line_buffer_rows;
 
-		const std::uint64_t address = statis_cast<std::uint64_t>(slot) * row_bytes;
+		const std::uint64_t address = static_cast<std::uint64_t>(slot) * row_bytes;
 
 		if(!bram_write(address, reinterpret_cast<const unsigned char*>(input_row.data()), static_cast<unsigned int>(row_bytes))){
 			SC_REPORT_FATAL("TransmissionAccelerator", "BRAM write failed");
