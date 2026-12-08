@@ -7,11 +7,13 @@ namespace dcp{
 
 constexpr std::uint32_t RGB_CHANNELS = 3;
 
+using pixel_t = std::uint8_t;
+
 struct RGBPixel{
 	pixel_t b;
 	pixel_t g;
 	pixel_t r;
-}
+};
 
 struct ImageConfig{
 	std::uint32_t width = 0;
