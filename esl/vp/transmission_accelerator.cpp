@@ -187,7 +187,7 @@ void TransmissionAccelerator::processing_thread(){
 		wait(start_event);
 
 		std::cout << sc_core::sc_time_stamp()
-			  << " Tramsmission Accelerator: started"
+			  << " Transmission Accelerator: started"
 			  << std::endl;
 
 		process_image();
@@ -220,7 +220,7 @@ void TransmissionAccelerator::process_image(){
 		for(std::uint32_t x = 0; x < width; x++){
 			dcp::RGBPixel pixel = fifo_input.read();
 
-			input_row[x] = dcp::ops::calculate_pixel_min(pixel, airlight_b, airlight_g, airlight_r);
+			input_row[x] = dcp::calculate_pixel_min(pixel, airlight_b, airlight_g, airlight_r);
 		}
 
 		const std::uint32_t slot = y % line_buffer_rows;
@@ -290,9 +290,9 @@ void TransmissionAccelerator::process_output_row(std::uint32_t output_y){
 
 		const std::uint32_t col_max = std::min(width - 1, x + radius);
 
-		const dcp::dark_min_t local_min = dcp::ops::calculate_local_min(window_data.data(), width, rows_count, col_min, col_max);
+		const dcp::dark_min_t local_min = dcp::calculate_local_min(window_data.data(), width, rows_count, col_min, col_max);
 
-		const dcp::transmission_t transmission = dcp::ops::calculate_transmission(local_min, omega);
+		const dcp::transmission_t transmission = dcp::calculate_transmission(local_min, omega);
 
 		fifo_output.write(transmission);
 	}

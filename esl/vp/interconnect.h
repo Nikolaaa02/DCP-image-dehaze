@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-constexpr std::uint64_t IP_BASE = 0x40000000LL;
+constexpr std::uint64_t IP_BASE = 0x40000000ULL;
 constexpr std::uint64_t IP_SIZE = 0x100ULL;
 
 constexpr std::uint64_t IP_REG_CTRL = 0x00ULL;
@@ -18,7 +18,7 @@ constexpr std::uint64_t IP_REG_RADIUS = 0x20ULL;
 
 constexpr std::uint64_t ADDR_CTRL = IP_BASE + IP_REG_CTRL;
 constexpr std::uint64_t ADDR_STATUS = IP_BASE + IP_REG_STATUS;
-constexpr std::uint64_t ADDR_WITH = IP_BASE + IP_REG_WIDTH;
+constexpr std::uint64_t ADDR_WIDTH = IP_BASE + IP_REG_WIDTH;
 constexpr std::uint64_t ADDR_HEIGHT = IP_BASE + IP_REG_HEIGHT;
 constexpr std::uint64_t ADDR_AIRLIGHT_B = IP_BASE + IP_REG_AIRLIGHT_B;
 constexpr std::uint64_t ADDR_AIRLIGHT_G = IP_BASE + IP_REG_AIRLIGHT_G;
