@@ -11,6 +11,8 @@ find_package(SystemCLanguage CONFIG REQUIRED)
 add_executable(VirtualPlatform
 	ddr.cpp
 	bram.cpp
+	transmission_accelerator.cpp
+   	transmission_ops.cpp
 	testbench_vp.cpp
 )
 

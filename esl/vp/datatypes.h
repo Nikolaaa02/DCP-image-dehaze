@@ -1,7 +1,8 @@
 #ifndef DATATYPES_H
 #define DATATYPES_H
 
-#include <cstdint.h>
+#include <cstdint>
+#include <ostream>
 
 namespace dcp{
 
@@ -14,6 +15,15 @@ struct RGBPixel{
 	pixel_t g;
 	pixel_t r;
 };
+
+inline std::ostream& operator<<(std::ostream& os, const RGBPixel& pixel)
+{
+    os << "RGBPixel(B=" << static_cast<int>(pixel.b)
+       << ", G=" << static_cast<int>(pixel.g)
+       << ", R=" << static_cast<int>(pixel.r) << ")";
+
+    return os;
+}
 
 struct ImageConfig{
 	std::uint32_t width = 0;
