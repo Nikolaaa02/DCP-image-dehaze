@@ -37,7 +37,7 @@ struct ImageConfig{
 
 using normalized_rgb_t = std::uint16_t;
 using omega_t = std::uint16_t;
-using dark_min_t = std::uint16_t
+using dark_min_t = std::uint16_t;
 using transmission_t = std::int16_t;
 
 constexpr int NORMALIZED_RGB_BITS = 15;
@@ -63,6 +63,9 @@ constexpr int PRODUCT_IWL = PRODUCT_BITS - PRODUCT_FRAC;
 
 using product_fx_t = sc_dt::sc_ufixed<PRODUCT_BITS, PRODUCT_IWL, sc_dt::SC_RND, sc_dt::SC_SAT>;
 
+constexpr int TRANSMISSION_BITS = 11;
+constexpr int TRANSMISSION_FRAC = 8;
+
 constexpr int PRODUCT_ROUNDED_FRAC = TRANSMISSION_FRAC;
 
 constexpr int PRODUCT_ROUNDED_BITS = PRODUCT_BITS - (PRODUCT_FRAC - PRODUCT_ROUNDED_FRAC);
@@ -77,12 +80,9 @@ constexpr int TRANSMISSION_INTERMEDIATE_IWL = PRODUCT_ROUNDED_IWL + 1;
 
 constexpr int TRANSMISSION_INTERMEDIATE_BITS = TRANSMISSION_INTERMEDIATE_IWL + TRANSMISSION_INTERMEDIATE_FRAC;
 
-using transmission_intermediate__fx_t = sc_dt::sc_fixed<TRANSMISSION_INTERMEDIATE_BITS, TRANSMISSION_INTERMEDIATE_IWL, sc_dt::SC_RND, sc_dt::SC_SAT>;
+using transmission_intermediate_fx_t = sc_dt::sc_fixed<TRANSMISSION_INTERMEDIATE_BITS, TRANSMISSION_INTERMEDIATE_IWL, sc_dt::SC_RND, sc_dt::SC_SAT>;
 
-constexpr int TRANSMISSION_BITS = 11;
-constexpr int TRANSMISSION_FRAC = 8;
-
-using transmission_fx_t = <sc_dt::sc_fixed<TRANSMISSION_BITS, TRANSMISSION_BITS - TRANSMISSION_FRAC, sc_dt::SC_RND, sc_dt::SC_SAT>;
+using transmission_fx_t = sc_dt::sc_fixed<TRANSMISSION_BITS, TRANSMISSION_BITS - TRANSMISSION_FRAC, sc_dt::SC_RND, sc_dt::SC_SAT>;
 
 } // namespace dcp
 

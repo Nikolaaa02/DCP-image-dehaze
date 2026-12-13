@@ -78,7 +78,7 @@ dark_min_t calculate_local_min(const dark_min_t* window_data, std::uint32_t imag
 }
 
 transmission_t calculate_transmission(dark_min_t local_min, omega_t omega){
-	const omega_fx_t omeag_value = from_raw<omega_fx_t>(omega);
+	const omega_fx_t omega_value = from_raw<omega_fx_t>(omega);
 
 	const dark_min_fx_t local_min_value = from_raw<dark_min_fx_t>(local_min);
 
