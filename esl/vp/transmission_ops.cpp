@@ -1,6 +1,7 @@
 #include "transmission_ops.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -8,81 +9,92 @@ namespace dcp{
 
 	static_assert(NORMALIZED_RGB_FRAC == DARK_MIN_FRAC, "Fractional bits must match.");
 
+	static_assert(PRODUCT_BITS == 21, "Unexpected product width.");
+
+	static_assert(PRODUCT_FRAC == 16, "Unexpected product fractional width");
+
 namespace{
 
-std::uint64_t max_unsigned_value(int bits){
-	return(std::uint64_t{1} << bits) - 1;
+template <typename Fixed, typename Raw> Fixed from_raw(Raw raw){
+	Fixed format = 0;
+
+	const int fractional_bits = format.wl() - format.iwl();
+
+	return Fixed(std::ldexp(static_cast<double>(raw), -fractional_bits));
 }
 
-normalized_rgb_t normalize_channel(pixel_t pixel, pixel_t airlight){
-	const std::uint64_t denominator = (airlight == 0) ? 1 : airlight;
+template <typename Fixed> std::int64_t to_raw(const Fixed& value){
+	const int fractional_bits = value.wl() - value.iwl();
 
-	const std::uint64_t numerator = static_cast<std::uint64_t>(pixel) << NORMALIZED_RGB_FRAC;
+	const double scaled_value = std::ldexp(value.to_double(), fractional_bits);
 
-	const std::uint64_t result = (numerator + denominator / 2) / denominator;
+	return static_cast<std::int64_t>(std::llround(scaled_value));
+}
 
-	const std::uint64_t max_value = max_unsigned_value(NORMALIZED_RGB_BITS);
+normalized_rgb_fx_t normalize_channel(pixel_t pixel, pixel_t airlight){
+	const pixel_t airlight_safe = (airlight == 0) ? 1 : airlight;
 
-	return static_cast<normalized_rgb_t>(std::min(result, max_value));
+	const pixel_integer_fx_t pixel_value = static_cast<unsigned int>(pixel);
+
+	const pixel_integer_fx_t airlight_value = static_cast<unsigned int>(airlight_safe);
+
+	normalized_rgb_fx_t normalized = pixel_value / airlight_value;
+
+	return normalized;
 }
 
 }
 
 dark_min_t calculate_pixel_min(const RGBPixel& pixel, pixel_t airlight_b, pixel_t airlight_g, pixel_t airlight_r){
-	const normalized_rgb_t normalized_b = normalize_channel(pixel.b, airlight_b);
+	const normalized_rgb_fx_t normalized_b = normalize_channel(pixel.b, airlight_b);
 
-	const normalized_rgb_t normalized_g = normalize_channel(pixel.g, airlight_g);
+	const normalized_rgb_fx_t normalized_g = normalize_channel(pixel.g, airlight_g);
 
-	const normalized_rgb_t normalized_r = normalize_channel(pixel.r, airlight_r);
+	const normalized_rgb_fx_t normalized_r = normalize_channel(pixel.r, airlight_r);
 
-	const std::uint64_t min_value = std::min({normalized_b, normalized_g, normalized_r});
+	const normalized_rgb_fx_t normalized_min = std::min({normalized_b, normalized_g, normalized_r});
 
-	const std::uint64_t max_value = max_unsigned_value(DARK_MIN_BITS);
+	const dark_min_fx_t min_value = normalized_min;
 
-	return static_cast<dark_min_t>(std::min(min_value, max_value));
+	return static_cast<dark_min_t>(to_raw(min_value));
 }
 
 dark_min_t calculate_local_min(const dark_min_t* window_data, std::uint32_t image_width, std::uint32_t rows_count, std::uint32_t col_min, std::uint32_t col_max){
-	dark_min_t min_value = window_data[col_min];
+	dark_min_fx_t min_value = from_raw<dark_min_fx_t>(window_data[col_min]);
 
 	for(std::uint32_t row = 0; row < rows_count; row++){
 		for(std::uint32_t col = col_min; col <= col_max; col++){
 			const std::size_t index = static_cast<std::size_t>(row) * image_width + col;
 
-			if(window_data[index] < min_value){
-				min_value = window_data[index];
+			const dark_min_fx_t current_value = from_raw<dark_min_fx_t>(window_data[index]);
+
+			if(current_value < min_value){
+				min_value = current_value;
 			}
 		}
 
 	}
-	return min_value;
+	return static_cast<dark_min_t>(to_raw(min_value));
 }
 
 transmission_t calculate_transmission(dark_min_t local_min, omega_t omega){
-	const std::uint64_t product = static_cast<std::uint64_t>(omega) * local_min;
+	const omega_fx_t omeag_value = from_raw<omega_fx_t>(omega);
 
-	constexpr int PRODUCT_FRAC = OMEGA_FRAC + DARK_MIN_FRAC;
-	constexpr int SHIFT = PRODUCT_FRAC - TRANSMISSION_FRAC;
+	const dark_min_fx_t local_min_value = from_raw<dark_min_fx_t>(local_min);
 
-	std::uint64_t product_raw;
+	const product_fx_t product = omega_value * local_min_value;
 
-	if constexpr(SHIFT > 0){
-		product_raw = (product + (std::uint64_t{1} << (SHIFT - 1))) >> SHIFT;
-	}else{
-		product_raw = product;
-	}
+	const product_rounded_fx_t product_rounded = product;
 
-	const std::int64_t one = std::int64_t{1} << TRANSMISSION_FRAC;
+	const transmission_intermediate_fx_t one = 1;
 
-	const std::int64_t result = one - static_cast<std::int64_t>(product_raw);
+	const transmission_intermediate_fx_t product_signed = product_rounded;
 
-	const std::int64_t max_value = (std::int64_t{1} << (TRANSMISSION_BITS - 1)) - 1;
+	const transmission_intermediate_fx_t result_wide = one - product_signed;
 
-	const std::int64_t min_value = -(std::int64_t{1} << (TRANSMISSION_BITS - 1));
+	const transmission_fx_t result = result_wide;
 
-	const std::int64_t saturated = std::max(min_value, std::min(result, max_value));
-
-	return static_cast<transmission_t>(saturated);
+	return static_cast<transmission_t>(to_raw(result));
 }
 
 }
