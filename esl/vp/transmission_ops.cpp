@@ -86,13 +86,7 @@ transmission_t calculate_transmission(dark_min_t local_min, omega_t omega){
 
 	const product_rounded_fx_t product_rounded = product;
 
-	const transmission_intermediate_fx_t one = 1;
-
-	const transmission_intermediate_fx_t product_signed = product_rounded;
-
-	const transmission_intermediate_fx_t result_wide = one - product_signed;
-
-	const transmission_fx_t result = result_wide;
+	const transmission_fx_t result = 1 - product_rounded;
 
 	return static_cast<transmission_t>(to_raw(result));
 }
