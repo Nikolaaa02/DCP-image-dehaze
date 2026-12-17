@@ -6,11 +6,12 @@
 #include <limits>
 #include <vector>
 
-DMA::DMA(sc_core::sc_module_name name):sc_core::sc_module(name), cfg_socket("cfg_socket"), ddr_socket("ddr_socket"),
-				       stream_to_ip("stream_to_ip"), stream_from_ip("stream_from_ip"),
-				       reg_src_addr(0), reg_src_size(0), reg_dst_addr(0), reg_dst_size(0),
-				       h2d_busy(false),d2h_busy(false),h2d_done(false), d2h_done(false),
-				       h2d_error(false), d2h_error(false){
+DMA::DMA(sc_core::sc_module_name name)
+	: sc_core::sc_module(name), cfg_socket("cfg_socket"), ddr_socket("ddr_socket"),
+          stream_to_ip("stream_to_ip"), stream_from_ip("stream_from_ip"),
+          reg_src_addr(0), reg_src_size(0), reg_dst_addr(0), reg_dst_size(0),
+          h2d_busy(false),d2h_busy(false),h2d_done(false), d2h_done(false),
+          h2d_error(false), d2h_error(false){
 
 	cfg_socket.register_b_transport(this, &DMA::cfg_b_transport);
 
@@ -39,7 +40,6 @@ void DMA::cfg_b_transport(tlm::tlm_generic_payload& trans,sc_core::sc_time& dela
 		std::memcpy(&value, data_ptr, sizeof(value));
 
 		switch(address){
-
 			case DMA_REG_SRC_ADDR:
 				reg_src_addr = value;
 				break;

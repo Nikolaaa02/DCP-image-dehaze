@@ -4,6 +4,7 @@
 
 BRAM::BRAM(sc_core::sc_module_name name, uint64_t size_bytes)
         : sc_core::sc_module(name), socket("socket"), memory(size_bytes, 0){
+
         socket.register_b_transport(this, &BRAM::b_transport);
 }
 
@@ -13,7 +14,6 @@ void BRAM::b_transport(tlm::tlm_generic_payload& trans, sc_core::sc_time& delay)
         tlm::tlm_command command = trans.get_command();
         unsigned char *data_ptr = trans.get_data_ptr();
         unsigned int data_length = trans.get_data_length();
-
 
         if(data_ptr == nullptr || data_length == 0){
                 trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
@@ -38,7 +38,7 @@ void BRAM::b_transport(tlm::tlm_generic_payload& trans, sc_core::sc_time& delay)
                 return;
         }
 
-        delay += sc_core::sc_time(1, sc_core::SC_NS);
+	delay += sc_core::sc_time(1, sc_core::SC_NS);
 
-       trans.set_response_status(tlm::TLM_OK_RESPONSE);
+	trans.set_response_status(tlm::TLM_OK_RESPONSE);
 }

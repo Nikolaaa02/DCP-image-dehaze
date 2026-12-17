@@ -8,6 +8,7 @@
 #include <vector>
 
 class DDR : public sc_core::sc_module{
+
 public:
 
 	DDR(sc_core::sc_module_name name,uint64_t size_bytes);

@@ -10,7 +10,7 @@
 #include <vector>
 
 TransmissionAccelerator::TransmissionAccelerator(sc_core::sc_module_name name)
-	:sc_core::sc_module(name), control_socket("control_socket"), bram_socket("bram_socket"),
+	: sc_core::sc_module(name), control_socket("control_socket"), bram_socket("bram_socket"),
 	fifo_input("fifo_input"), fifo_output("fifo_output"), airlight_b(0), airlight_g(0), airlight_r(0),
 	omega(0), radius(0), busy(false), done(false)
 {
@@ -38,9 +38,7 @@ void TransmissionAccelerator::control_b_transport(tlm::tlm_generic_payload& tran
 		std::memcpy(&value, data_ptr, sizeof(value));
 
 		switch(address){
-
 			case IP_REG_CTRL:
-
 				if((value & 0x01) != 0){
 					if(busy){
 						trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
@@ -51,7 +49,6 @@ void TransmissionAccelerator::control_b_transport(tlm::tlm_generic_payload& tran
 
 					start_event.notify(sc_core::SC_ZERO_TIME);
 				}
-
 				break;
 
 			case IP_REG_WIDTH:
@@ -115,7 +112,6 @@ void TransmissionAccelerator::control_b_transport(tlm::tlm_generic_payload& tran
 					value |= 0x02;
 
 				std::memcpy(data_ptr, &value, sizeof(value));
-
 				break;
 
 			default:
@@ -179,7 +175,6 @@ bool TransmissionAccelerator::bram_write(std::uint64_t address, const unsigned c
         wait(delay);
 
         return trans.is_response_ok();
-
 }
 
 void TransmissionAccelerator::processing_thread(){
@@ -224,7 +219,6 @@ void TransmissionAccelerator::process_image(){
 		}
 
 		const std::uint32_t slot = y % line_buffer_rows;
-
 		const std::uint64_t address = static_cast<std::uint64_t>(slot) * row_bytes;
 
 		if(!bram_write(address, reinterpret_cast<const unsigned char*>(input_row.data()), static_cast<unsigned int>(row_bytes))){
@@ -236,35 +230,27 @@ void TransmissionAccelerator::process_image(){
 			process_output_row(y - radius);
 		}
 	}
-
 	const std::uint32_t first_bottom_row = (height > radius) ? height - radius : 0;
 
 	for(std::uint32_t y = first_bottom_row; y < height; y++){
 		process_output_row(y);
 	}
-
 }
 
 void TransmissionAccelerator::process_output_row(std::uint32_t output_y){
 	const std::uint32_t width = image_config.width;
 	const std::uint32_t height = image_config.height;
-
 	const std::uint32_t line_buffer_rows = 2 * radius + 1;
 
 	const std::uint32_t row_min = (output_y > radius) ? output_y - radius : 0;
-
 	const std::uint32_t row_max = std::min(height - 1, output_y + radius);
-
 	const std::uint32_t rows_count = row_max - row_min + 1;
 
 	const std::size_t row_bytes = static_cast<std::size_t>(width) * sizeof(dcp::dark_min_t);
-
 	std::vector<dcp::dark_min_t> window_data(static_cast<std::size_t>(rows_count) * width);
 
 	const std::uint32_t first_slot = row_min % line_buffer_rows;
-
 	const std::uint32_t first_chunk_rows = std::min(rows_count, line_buffer_rows - first_slot);
-
 	const std::size_t first_chunk_bytes = static_cast<std::size_t>(first_chunk_rows) * row_bytes;
 
 	if(!bram_read(static_cast<std::uint64_t>(first_slot) * row_bytes, reinterpret_cast<unsigned char*>(window_data.data()),static_cast<unsigned int>(first_chunk_bytes))){
@@ -287,7 +273,6 @@ void TransmissionAccelerator::process_output_row(std::uint32_t output_y){
 
 	for(std::uint32_t x = 0; x < width; x++){
 		const std::uint32_t col_min = (x > radius) ? x - radius : 0;
-
 		const std::uint32_t col_max = std::min(width - 1, x + radius);
 
 		const dcp::dark_min_t local_min = dcp::calculate_local_min(window_data.data(), width, rows_count, col_min, col_max);

@@ -44,7 +44,6 @@ private:
 
 	bool bram_read(std::uint64_t address, unsigned char* data, unsigned int length);
 	bool bram_write(std::uint64_t address, const unsigned char* data, unsigned int length);
-
 };
 
 #endif

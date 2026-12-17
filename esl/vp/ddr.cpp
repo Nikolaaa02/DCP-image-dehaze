@@ -4,6 +4,7 @@
 
 DDR::DDR(sc_core::sc_module_name name, uint64_t size_bytes)
 	: sc_core::sc_module(name), socket("socket"), memory(size_bytes, 0){
+
 	socket.register_b_transport(this, &DDR::b_transport);
 }
 
