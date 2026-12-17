@@ -17,9 +17,9 @@ class DMA : public sc_core::sc_module{
 		tlm_utils::simple_initiator_socket<DMA> ddr_socket;
 
 		sc_core::sc_fifo_out<dcp::RGBPixel> stream_to_ip;
-		sc_core::sc_fifo_in<dcp::RGBPixel> stream_from_ip;
+		sc_core::sc_fifo_in<dcp::transmission_t> stream_from_ip;
 
-		SC_HAS_PROCESS(DMA)
+		SC_HAS_PROCESS(DMA);
 
 	private:
 
