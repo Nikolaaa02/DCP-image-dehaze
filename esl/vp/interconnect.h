@@ -26,4 +26,16 @@ constexpr std::uint64_t ADDR_AIRLIGHT_R = IP_BASE + IP_REG_AIRLIGHT_R;
 constexpr std::uint64_t ADDR_OMEGA = IP_BASE + IP_REG_OMEGA;
 constexpr std::uint64_t ADDR_RADIUS = IP_BASE + IP_REG_RADIUS;
 
+//DMA base address
+constexpr std::uint64_t DMA_BASE = 0x40000100ULL;
+constexpr std::uint64_t DMA_SIZE = 0x100ULL;
+
+//DMA register offset
+constexpr std::uint64_t DMA_REG_SRC_ADDR = 0x00ULL;
+constexpr std::uint64_t DMA_REG_SRC_SIZE = 0x08ULL;
+constexpr std::uint64_t DMA_REG_DST_ADDR = 0x10ULL;
+constexpr std::uint64_t DMA_REG_DST_SIZE = 0x18ULL;
+constexpr std::uint64_t DMA_REG_START = 0x20ULL;
+constexpr std::uint64_t DMA_REG_STATUS = 0x24ULL;
+
 #endif

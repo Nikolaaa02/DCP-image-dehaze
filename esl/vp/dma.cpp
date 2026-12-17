@@ -1,6 +1,11 @@
 #include "dma.h"
 #include "interconnect.h"
 
+#include <cstring>
+#include <iostream>
+#include <limits>
+#include <vector>
+
 DMA::DMA(sc_core::sc_module_name name):sc_core::sc_module(name), cfg_socket("cfg_socket"), ddr_socket("ddr_socket"),
 				       stream_to_ip("stream_to_ip"), stream_from_ip("stream_from_ip"),
 				       reg_src_addr(0), reg_src_size(0), reg_dst_addr(0), reg_dst_size(0),
@@ -53,11 +58,11 @@ void DMA::cfg_b_transport(tlm::tlm_generic_payload& trans,sc_core::sc_time& dela
 
                         default:
                                 trans.set_response_status(tlm::TLM_ADDRESS_ERROR_RESPONSE);
-				break;
+				return;
 		}
 
 		trans.set_response_status(tlm::TLM_OK_RESPONSE);
-		delay += sc_time(1, SC_NS);
+		delay += sc_core::sc_time(1, sc_core::SC_NS);
 		return;
 	}
 
@@ -70,13 +75,18 @@ void DMA::cfg_b_transport(tlm::tlm_generic_payload& trans,sc_core::sc_time& dela
 			return;
 		}
 
-		if(h2d_busy || d2h_busy){
+		const bool start_h2d = (control & 0x01u) != 0;
+		const bool start_d2h = (control & 0x02u) != 0;
+
+		if(start_h2d && h2d_busy){
 			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
 			return;
 		}
 
-		const bool start_h2d = (control & 0x01u) != 0;
-		const bool start_d2h = (control & 0x02u) != 0;
+		if(start_d2h && d2h_busy){
+			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
+			return;
+		}
 
 		if(start_h2d && (reg_src_size == 0 || reg_src_size % sizeof(dcp::RGBPixel) != 0 || reg_src_size > std::numeric_limits<unsigned int>::max())){
 			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
@@ -115,7 +125,7 @@ void DMA::cfg_b_transport(tlm::tlm_generic_payload& trans,sc_core::sc_time& dela
 		}
 
 		trans.set_response_status(tlm::TLM_OK_RESPONSE);
-		delay += sc_time(1, SC_NS);
+		delay += sc_core::sc_time(1, sc_core::SC_NS);
 		return;
 	}
 
@@ -137,7 +147,7 @@ void DMA::cfg_b_transport(tlm::tlm_generic_payload& trans,sc_core::sc_time& dela
 		std::memcpy(data_ptr, &status, sizeof(status));
 
 		trans.set_response_status(tlm::TLM_OK_RESPONSE);
-		delay += sc_time(1, SC_NS);
+		delay += sc_core::sc_time(1, sc_core::SC_NS);
 		return;
 	}
 

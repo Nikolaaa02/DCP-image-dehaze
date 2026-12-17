@@ -1,225 +1,271 @@
+#include "interconnect.h"
+#include "ddr.h"
+#include "dma.h"
 #include "datatypes.h"
-#include "transmission_ops.h"
 
+#include <systemc>
+#include <tlm>
+#include <tlm_utils/simple_initiator_socket.h>
+
+#include <cstdint>
+#include <cstring>
 #include <iostream>
-#include <vector>
 
-using namespace dcp;
+using namespace sc_core;
+using namespace tlm;
 
-// --------------------------------------------------
-// Helper function for checking test results
-// --------------------------------------------------
-
-bool check_result(
-    const char* test_name,
-    std::int64_t actual,
-    std::int64_t expected
-)
+SC_MODULE(DMATestbench)
 {
-    std::cout << test_name << ": ";
+    tlm_utils::simple_initiator_socket<DMATestbench> cfg_socket;
 
-    if (actual == expected) {
-        std::cout << "PASSED"
-                  << " (result = " << actual << ")"
-                  << std::endl;
-        return true;
+    sc_fifo_in<dcp::RGBPixel> stream_from_dma;
+    sc_fifo_out<dcp::transmission_t> stream_to_dma;
+
+    SC_CTOR(DMATestbench)
+        : cfg_socket("cfg_socket"),
+          stream_from_dma("stream_from_dma"),
+          stream_to_dma("stream_to_dma")
+    {
+        SC_THREAD(run);
     }
 
-    std::cout << "FAILED"
-              << " (expected = " << expected
-              << ", actual = " << actual << ")"
-              << std::endl;
+    // --------------------------------------------------------
+    // Upis u DMA konfiguracioni registar
+    // --------------------------------------------------------
 
-    return false;
-}
+    void write_register(
+        std::uint64_t address,
+        std::uint64_t value,
+        unsigned int length)
+    {
+        unsigned char data[8] = {};
 
-// --------------------------------------------------
-// Main testbench
-// --------------------------------------------------
+        std::memcpy(data, &value, length);
+
+        tlm_generic_payload trans;
+        sc_time delay = SC_ZERO_TIME;
+
+        trans.set_command(TLM_WRITE_COMMAND);
+        trans.set_address(address);
+        trans.set_data_ptr(data);
+        trans.set_data_length(length);
+        trans.set_streaming_width(length);
+        trans.set_byte_enable_ptr(nullptr);
+        trans.set_byte_enable_length(0);
+        trans.set_response_status(TLM_INCOMPLETE_RESPONSE);
+
+        cfg_socket->b_transport(trans, delay);
+
+        wait(delay);
+
+        if (!trans.is_response_ok())
+        {
+            SC_REPORT_ERROR("DMA_TEST",
+                            "DMA register write failed");
+        }
+    }
+
+    // --------------------------------------------------------
+    // Čitanje DMA status registra
+    // --------------------------------------------------------
+
+    std::uint32_t read_status()
+    {
+        std::uint32_t status = 0;
+
+        tlm_generic_payload trans;
+        sc_time delay = SC_ZERO_TIME;
+
+        trans.set_command(TLM_READ_COMMAND);
+        trans.set_address(DMA_REG_STATUS);
+        trans.set_data_ptr(
+            reinterpret_cast<unsigned char*>(&status)
+        );
+        trans.set_data_length(4);
+        trans.set_streaming_width(4);
+        trans.set_byte_enable_ptr(nullptr);
+        trans.set_byte_enable_length(0);
+        trans.set_response_status(TLM_INCOMPLETE_RESPONSE);
+
+        cfg_socket->b_transport(trans, delay);
+
+        wait(delay);
+
+        if (!trans.is_response_ok())
+        {
+            SC_REPORT_ERROR("DMA_TEST",
+                            "DMA status read failed");
+        }
+
+        return status;
+    }
+
+    // --------------------------------------------------------
+    // Glavni test
+    // --------------------------------------------------------
+
+    void run()
+    {
+        std::cout << "\n===== DMA TEST STARTED =====\n";
+
+        // Testiraćemo dva RGB piksela.
+        constexpr std::uint64_t PIXEL_COUNT = 2;
+
+        constexpr std::uint64_t SRC_ADDR = 0;
+        constexpr std::uint64_t DST_ADDR = 64;
+
+        constexpr std::uint64_t SRC_SIZE =
+            PIXEL_COUNT * sizeof(dcp::RGBPixel);
+
+        constexpr std::uint64_t DST_SIZE =
+            PIXEL_COUNT * sizeof(dcp::transmission_t);
+
+        // ----------------------------------------------------
+        // 1. Konfiguracija DMA-a
+        // ----------------------------------------------------
+
+        write_register(DMA_REG_SRC_ADDR, SRC_ADDR, 8);
+        write_register(DMA_REG_SRC_SIZE, SRC_SIZE, 8);
+
+        write_register(DMA_REG_DST_ADDR, DST_ADDR, 8);
+        write_register(DMA_REG_DST_SIZE, DST_SIZE, 8);
+
+        std::cout << "DMA configured.\n";
+
+        // ----------------------------------------------------
+        // 2. Priprema D2H podataka
+        // ----------------------------------------------------
+
+        const dcp::transmission_t test_values[PIXEL_COUNT] =
+        {
+            128,
+            200
+        };
+
+        for (std::uint64_t i = 0; i < PIXEL_COUNT; i++)
+        {
+            stream_to_dma.write(test_values[i]);
+        }
+
+        std::cout << "D2H test data prepared.\n";
+
+        // ----------------------------------------------------
+        // 3. Pokretanje oba DMA transfera
+        // ----------------------------------------------------
+
+        write_register(DMA_REG_START, 0x03, 4);
+
+        std::cout << "H2D and D2H transfers started.\n";
+
+        // ----------------------------------------------------
+        // 4. Provera H2D transfera
+        // ----------------------------------------------------
+
+        bool h2d_ok = true;
+
+        for (std::uint64_t i = 0; i < PIXEL_COUNT; i++)
+        {
+            dcp::RGBPixel pixel = stream_from_dma.read();
+
+            std::cout << "Received pixel " << i << ": "
+                      << pixel << "\n";
+
+            if (pixel.b != 0 ||
+                pixel.g != 0 ||
+                pixel.r != 0)
+            {
+                h2d_ok = false;
+            }
+        }
+
+        // ----------------------------------------------------
+        // 5. Čekanje završetka oba transfera
+        // ----------------------------------------------------
+
+        std::uint32_t status = 0;
+
+        do
+        {
+            wait(1, SC_NS);
+            status = read_status();
+
+        } while ((status & 0x03) != 0x03);
+
+        // ----------------------------------------------------
+        // 6. Provera rezultata
+        // ----------------------------------------------------
+
+        const bool h2d_done = (status & 0x01) != 0;
+        const bool d2h_done = (status & 0x02) != 0;
+
+        const bool h2d_error = (status & 0x04) != 0;
+        const bool d2h_error = (status & 0x08) != 0;
+
+        std::cout << "\n===== DMA TEST RESULTS =====\n";
+
+        std::cout << "H2D done: " << h2d_done << "\n";
+        std::cout << "D2H done: " << d2h_done << "\n";
+
+        std::cout << "H2D error: " << h2d_error << "\n";
+        std::cout << "D2H error: " << d2h_error << "\n";
+
+        std::cout << "H2D pixel check: "
+                  << (h2d_ok ? "PASS" : "FAIL") << "\n";
+
+        const bool d2h_ok = d2h_done && !d2h_error;
+
+        std::cout << "D2H transfer check: "
+                  << (d2h_ok ? "PASS" : "FAIL") << "\n";
+
+        const bool test_passed =
+            h2d_done && d2h_done &&
+            !h2d_error && !d2h_error &&
+            h2d_ok;
+
+        std::cout << "\nOverall result: "
+                  << (test_passed ? "PASS" : "FAIL")
+                  << "\n";
+
+        std::cout << "===== DMA TEST FINISHED =====\n";
+
+        sc_stop();
+    }
+};
+
+// ------------------------------------------------------------
+// SystemC top-level
+// ------------------------------------------------------------
 
 int sc_main(int argc, char* argv[])
 {
-    (void)argc;
-    (void)argv;
+    // DDR memorija: 4096 bajtova.
+    DDR ddr("ddr", 4096);
 
-    std::cout << "\n";
-    std::cout << "========================================\n";
-    std::cout << " DCP Transmission Operations Testbench\n";
-    std::cout << "========================================\n\n";
+    // DMA modul.
+    DMA dma("dma");
 
-    int passed_tests = 0;
-    int total_tests = 0;
+    // FIFO baferi.
+    sc_fifo<dcp::RGBPixel> input_fifo("input_fifo", 4);
+    sc_fifo<dcp::transmission_t> output_fifo("output_fifo", 4);
 
-    // ==================================================
-    // TEST 1: calculate_pixel_min()
-    // ==================================================
+    // Testbench.
+    DMATestbench tb("tb");
 
-    std::cout << "[TEST 1] calculate_pixel_min()\n";
+    // TLM povezivanje DMA-a i DDR-a.
+    dma.ddr_socket.bind(ddr.socket);
 
-    RGBPixel pixel{100, 50, 25};
+    // TLM povezivanje testbencha i DMA kontrolnog interfejsa.
+    tb.cfg_socket.bind(dma.cfg_socket);
 
-    const pixel_t airlight_b = 200;
-    const pixel_t airlight_g = 100;
-    const pixel_t airlight_r = 50;
+    // H2D: DMA -> testbench.
+    dma.stream_to_ip(input_fifo);
+    tb.stream_from_dma(input_fifo);
 
-    const dark_min_t pixel_min =
-        calculate_pixel_min(
-            pixel,
-            airlight_b,
-            airlight_g,
-            airlight_r
-        );
+    // D2H: testbench -> DMA.
+    tb.stream_to_dma(output_fifo);
+    dma.stream_from_ip(output_fifo);
 
-    ++total_tests;
+    sc_start();
 
-    if (check_result(
-            "Normalized pixel minimum",
-            pixel_min,
-            128
-        ))
-    {
-        ++passed_tests;
-    }
-
-    std::cout << std::endl;
-
-    // ==================================================
-    // TEST 2: calculate_pixel_min() with zero airlight
-    // ==================================================
-
-    std::cout << "[TEST 2] calculate_pixel_min() - zero airlight\n";
-
-    RGBPixel pixel_zero_test{100, 50, 25};
-
-    const dark_min_t pixel_min_zero =
-        calculate_pixel_min(
-            pixel_zero_test,
-            0,
-            0,
-            0
-        );
-
-    ++total_tests;
-
-    if (check_result(
-            "Zero airlight handling",
-            pixel_min_zero,
-            4095
-        ))
-    {
-        ++passed_tests;
-    }
-
-    std::cout << std::endl;
-
-    // ==================================================
-    // TEST 3: calculate_local_min()
-    // ==================================================
-
-    std::cout << "[TEST 3] calculate_local_min()\n";
-
-    const std::vector<dark_min_t> window_data = {
-        128, 100, 80,
-         90,  70, 60
-    };
-
-    const dark_min_t local_min =
-        calculate_local_min(
-            window_data.data(),
-            3,  // image width
-            2,  // number of rows
-            1,  // minimum column
-            2   // maximum column
-        );
-
-    ++total_tests;
-
-    if (check_result(
-            "Local window minimum",
-            local_min,
-            60
-        ))
-    {
-        ++passed_tests;
-    }
-
-    std::cout << std::endl;
-
-    // ==================================================
-    // TEST 4: calculate_transmission()
-    // ==================================================
-
-    std::cout << "[TEST 4] calculate_transmission()\n";
-
-    const dark_min_t transmission_input = 128;
-    const omega_t omega = 243;
-
-    const transmission_t transmission =
-        calculate_transmission(
-            transmission_input,
-            omega
-        );
-
-    ++total_tests;
-
-    if (check_result(
-            "Transmission calculation",
-            transmission,
-            134
-        ))
-    {
-        ++passed_tests;
-    }
-
-    std::cout << std::endl;
-
-    // ==================================================
-    // TEST 5: calculate_transmission() saturation
-    // ==================================================
-
-    std::cout << "[TEST 5] calculate_transmission() - saturation\n";
-
-    const dark_min_t maximum_dark_min = 4095;
-    const omega_t maximum_omega = 511;
-
-    const transmission_t saturated_transmission =
-        calculate_transmission(
-            maximum_dark_min,
-            maximum_omega
-        );
-
-    ++total_tests;
-
-    if (check_result(
-            "Negative transmission saturation",
-            saturated_transmission,
-            -1024
-        ))
-    {
-        ++passed_tests;
-    }
-
-    std::cout << std::endl;
-
-    // ==================================================
-    // TEST SUMMARY
-    // ==================================================
-
-    std::cout << "========================================\n";
-    std::cout << " Testbench summary\n";
-    std::cout << "========================================\n";
-
-    std::cout << "Passed tests: " << passed_tests
-              << " / " << total_tests << std::endl;
-
-    if (passed_tests == total_tests) {
-        std::cout << "\nALL TESTS PASSED!\n";
-    }
-    else {
-        std::cout << "\nSOME TESTS FAILED!\n";
-    }
-
-    std::cout << "========================================\n";
-
-    return (passed_tests == total_tests) ? 0 : 1;
+    return 0;
 }

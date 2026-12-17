@@ -15,6 +15,7 @@ add_executable(VirtualPlatform
 	bram.cpp
 	transmission_accelerator.cpp
    	transmission_ops.cpp
+	dma.cpp
 	testbench_vp.cpp
 )
 
