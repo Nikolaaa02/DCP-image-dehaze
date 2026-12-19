@@ -59,7 +59,7 @@ class Interconnect : public sc_core::sc_module{
 
 public:
 
-	tlm_utils::multi_passthrough_targer_socket<Interconnect> socket;
+	tlm_utils::multi_passthrough_target_socket<Interconnect> socket;
 	tlm_utils::simple_initiator_socket<Interconnect> ip_socket;
 	tlm_utils::simple_initiator_socket<Interconnect> dma_socket;
 	tlm_utils::simple_initiator_socket<Interconnect> ddr_socket;
