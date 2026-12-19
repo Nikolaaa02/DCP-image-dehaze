@@ -35,6 +35,7 @@ bool CPU::transport(tlm::tlm_command command, std::uint64_t address, unsigned ch
 	trans.set_data_length(length);
 	trans.set_streaming_width(length);
 	trans.set_byte_enable_ptr(nullptr);
+	trans.set_byte_enable_length(0);
 	trans.set_dmi_allowed(false);
 	trans.set_response_status(TLM_INCOMPLETE_RESPONSE);
 
@@ -70,7 +71,7 @@ bool CPU::load_input_image(){
 	input_image = cv::imread(input_path, cv::IMREAD_COLOR);
 
 	if(input_image.empty()){
-		cerr << "CPU: Cannot load input image"
+		cerr << "CPU: Cannot load input image: "
 		     << input_path << endl;
 
 		return false;
