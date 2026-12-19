@@ -1,34 +1,37 @@
-
 cmake_minimum_required(VERSION 3.16)
 
-project(DCP_HazeRemoval LANGUAGES CXX)
+project(VirtualPlatform LANGUAGES CXX)
 
-# Koristimo C++17
+add_compile_definitions(SC_INCLUDE_FX)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Pronalaženje OpenCV biblioteke
-find_package(OpenCV REQUIRED COMPONENTS
-    core
-    imgproc
-    imgcodecs
-    highgui
+find_package(SystemCLanguage CONFIG REQUIRED)
+find_package(OpenCV REQUIRED)
+
+add_executable(VirtualPlatform
+	ddr.cpp
+	bram.cpp
+	transmission_accelerator.cpp
+   	transmission_ops.cpp
+	dma.cpp
+	interconnect.cpp
+	cpu.cpp
+	testbench_vp.cpp
+
+	../spec/hazeremoval.cpp
+	../spec/guidedfilter.cpp
 )
 
-# Kreiranje izvršnog programa
-add_executable(HazeRemoval
-    main.cpp
-    hazeremoval.cpp
-    guidedfilter.cpp
+target_include_directories(VirtualPlatform PRIVATE
+	${OpenCV_INCLUDE_DIRS}
+	${CMAKE_CURRENT_SOURCE_DIR}/../spec
 )
 
-# Putanje do OpenCV zaglavlja
-target_include_directories(HazeRemoval PRIVATE
-    ${OpenCV_INCLUDE_DIRS}
+target_link_libraries(VirtualPlatform PRIVATE
+	SystemC::systemc
+	${OpenCV_LIBS}
 )
 
-# Povezivanje sa OpenCV bibliotekama
-target_link_libraries(HazeRemoval PRIVATE
-    ${OpenCV_LIBS}
-)
