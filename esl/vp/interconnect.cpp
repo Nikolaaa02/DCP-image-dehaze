@@ -30,6 +30,15 @@ void Interconnect::b_transport(int id, tlm::tlm_generic_payload& trans, sc_core:
 		return;
 	}
 
+	if(global_addr >= DMA_BASE && global_addr < DMA_BASE + DMA_SIZE){
+		trans.set_address(global_addr - DMA_BASE);
+
+		dma_socket->b_transport(trans, delay);
+
+		trans.set_address(global_addr);
+		return;
+	}
+
 	std::cerr << "Interconnect: unmapped address 0x"
 	          << std::hex << global_addr << std::dec << std::endl;
 

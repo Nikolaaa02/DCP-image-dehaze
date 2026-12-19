@@ -1,7 +1,7 @@
 #ifndef CPU_H
 #define CPU_H
 
-class CPU:sc_core::sc_module{
+class CPU : public sc_core::sc_module{
 
 public:
 
@@ -22,10 +22,12 @@ private:
 	dcp::pixel_t airlight_g;
 	dcp::pixel_t airlight_r;
 	dcp::omega_t omega;
-	std::uint32_t radisus;
+	std::uint32_t radius;
 	int guided_radius;
 	double guided_eps;
 	double t0;
+	std::uint64_t input_ddr_address;
+	std::uint64_t output_ddr_address;
 
 	void run();
 
@@ -44,6 +46,6 @@ private:
 	bool execute_transmission_accelerator();
 
 	bool postprocess_and_save();
-}
+};
 
 #endif
