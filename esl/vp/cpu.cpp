@@ -10,8 +10,12 @@
 #include <limits>
 #include <vector>
 
-CPU::CPU(sc_core::sc_module_name name, const::string& input, const::string& output, std::uint64_t ddr_size_bytes)
-	: sc_core::sc_module(name), socket("socket"), input_path(input), output_path(outputh), ddr_size(ddr_size_bytes),
+using namespace sc_core;
+using namespace tlm;
+using namespace std;
+
+CPU::CPU(sc_core::sc_module_name name, const std::string& input, const std::string& output, std::uint64_t ddr_size_bytes)
+	: sc_core::sc_module(name), socket("socket"), input_path(input), output_path(output), ddr_size(ddr_size_bytes),
 	  airlight(0.0, 0.0, 0.0), airlight_b(0), airlight_g(0), airlight_r(0), omega(243), radius(7), guided_radius(60),
 	  guided_eps(0.001), t0(0.1), input_ddr_address(0), output_ddr_address(0){
 
@@ -23,16 +27,16 @@ bool transport(tlm::tlm_command command, std::uint64_t address, unsigned char* d
 		return false;
 
 	tlm_generic_payload trans;
-	sc_time delay = SC_ZERO_TIME;
+	sc_time delay = sc_core::SC_ZERO_TIME;
 
 	trans.set_command(command);
 	trans.set_address(address);
-	trans.set_dark_ptr(data);
+	trans.set_data_ptr(data);
 	trans.set_data_length(length);
 	trans.set_streaming_width(length);
 	trans.set_byte_enable_ptr(nullptr);
 	trans.set_dmi_allowed(false);
-	trans.set_response_status(TLM_INCOMPLETE_REPONSE);
+	trans.set_response_status(TLM_INCOMPLETE_RESPONSE);
 
 	socket->b_transport(trans, delay);
 
@@ -99,7 +103,7 @@ bool CPU::calculate_dark_channel_and_airlight(){
 	const int channels = input_image.channels();
 
 	if(input_image.total() < 1000){
-		cerr << "CPU: Current get_air_light() implementation"
+		cerr << "CPU: Current get_air_light() implementation "
 		cerr << "requires at least 1000 pixels."
 		     << endl;
 
@@ -108,7 +112,7 @@ bool CPU::calculate_dark_channel_and_airlight(){
 
 	vector<Pixel> dark_channel_pixels;
 
-	get_dark_channel(&input_image, dark_channel_pixels, rows, cols, channels, statis_cast<int>(radius));
+	get_dark_channel(&input_image, dark_channel_pixels, rows, cols, channels, static_cast<int>(radius));
 
 	if(dark_channel_pixels.empty()){
 		cerr << "CPU: Dark Channel calculation failed."
@@ -257,7 +261,7 @@ bool CPU::execute_transmission_accelerator(){
 	if(!write_register32(ADDR_DMA_START, 0x01))
 		return false;
 
-	//Pool accelerator and DMA status registers
+	//Poll accelerator and DMA status registers
 	bool accelerator_done = false;
 	bool h2d_done = false;
 	bool d2h_done = false;
@@ -307,7 +311,7 @@ bool CPU::postprocess_and_save(){
 	const int cols = input_image.cols;
 
 	const std::uint64_t pixel_count = input_image.total();
-	const std::uint64_t output_size = pixel_count * sizeof(dcp::transmission_t)
+	const std::uint64_t output_size = pixel_count * sizeof(dcp::transmission_t);
 
 	vector<dcp::transmission_t> raw_transmission(static_cast<std::size_t>(pixel_count));
 
@@ -330,7 +334,7 @@ bool CPU::postprocess_and_save(){
 		}
 	}
 
-	cv::Mat guided_tranmsission;
+	cv::Mat guided_transmission;
 
 	guided_filter(&input_image, &transmission_map, &guided_transmission, guided_radius, guided_eps);
 
