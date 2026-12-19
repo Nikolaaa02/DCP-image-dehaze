@@ -22,7 +22,7 @@ CPU::CPU(sc_core::sc_module_name name, const std::string& input, const std::stri
 	SC_THREAD(run);
 }
 
-bool transport(tlm::tlm_command command, std::uint64_t address, unsigned char* data, unsigned int length){
+bool CPU::transport(tlm::tlm_command command, std::uint64_t address, unsigned char* data, unsigned int length){
 	if(data == nullptr ||length == 0)
 		return false;
 
@@ -104,7 +104,7 @@ bool CPU::calculate_dark_channel_and_airlight(){
 
 	if(input_image.total() < 1000){
 		cerr << "CPU: Current get_air_light() implementation "
-		cerr << "requires at least 1000 pixels."
+		     << "requires at least 1000 pixels."
 		     << endl;
 
 		return false;
@@ -116,14 +116,14 @@ bool CPU::calculate_dark_channel_and_airlight(){
 
 	if(dark_channel_pixels.empty()){
 		cerr << "CPU: Dark Channel calculation failed."
-		cerr << endl;
+		     << endl;
 
 		return false;
 	}
 
 	cv::Vec3d estimated_airlight(0.0,0.0,0.0);
 
-	get_air_light(&input_image, dark_channel_pixels, estimated_airlight, rows, cols, channels);
+	get_air_light(&input_image, dark_channel_pixels, &estimated_airlight, rows, cols, channels);
 
 	auto quantize_airlight = [](double value) -> dcp::pixel_t{
 		const long rounded = std::llround(value);
