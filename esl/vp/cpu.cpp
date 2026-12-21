@@ -71,16 +71,12 @@ bool CPU::load_input_image(){
 	input_image = cv::imread(input_path, cv::IMREAD_COLOR);
 
 	if(input_image.empty()){
-		cerr << "CPU: Cannot load input image: "
-		     << input_path << endl;
-
+		SC_REPORT_ERROR("CPU", "Cannot load input image");
 		return false;
 	}
 
 	if(input_image.type() != CV_8UC3){
-		cerr << "CPU: Input image must be CV_8UC3"
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Input image must be CV_8UC3");
 		return false;
 	}
 
@@ -104,10 +100,7 @@ bool CPU::calculate_dark_channel_and_airlight(){
 	const int channels = input_image.channels();
 
 	if(input_image.total() < 1000){
-		cerr << "CPU: Current get_air_light() implementation "
-		     << "requires at least 1000 pixels."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Current get_air_light() implementation requires at least 1000 pixels");
 		return false;
 	}
 
@@ -116,9 +109,7 @@ bool CPU::calculate_dark_channel_and_airlight(){
 	get_dark_channel(&input_image, dark_channel_pixels, rows, cols, channels, static_cast<int>(radius));
 
 	if(dark_channel_pixels.empty()){
-		cerr << "CPU: Dark Channel calculation failed."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Dark Channel calculation failed");
 		return false;
 	}
 
@@ -157,9 +148,7 @@ bool CPU::write_input_image_to_ddr(){
 	const std::uint64_t output_size = pixel_count * sizeof(dcp::transmission_t);
 
 	if(input_size > std::numeric_limits<unsigned int>::max() || output_size > std::numeric_limits<unsigned int>::max()){
-		cerr << "CPU: Image is too large for the current DMA model."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Image is too large for the current DMA model");
 		return false;
 	}
 
@@ -167,25 +156,19 @@ bool CPU::write_input_image_to_ddr(){
 	output_ddr_address = (input_size + 7ULL) & ~std::uint64_t{7};
 
 	if(input_size > ddr_size){
-		cerr << "CPU: Input image exceeds DDR capacity"
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Input image exceeds DDR capacity");
 		return false;
 	}
 
 	if(output_ddr_address > ddr_size || output_size > ddr_size - output_ddr_address){
-		cerr << "CPU: Not enough DDR memory for transmission map."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Not enough DDR memory for transmission map");
 		return false;
 	}
 
 	const bool success = ddr_write(input_ddr_address, input_image.data, static_cast<unsigned int>(input_size));
 
 	if(!success){
-		cerr << "CPU: Failed to write input image to DDR."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Failed to write input image to DDR.");
 		return false;
 	}
 
@@ -278,16 +261,12 @@ bool CPU::execute_transmission_accelerator(){
 			return false;
 
 		if(dma_status & 0x04){
-			cerr << "CPU: H2D DMA error."
-			     << endl;
-
+			SC_REPORT_ERROR("CPU", "H2D DMA error");
 			return false;
 		}
 
 		if(dma_status & 0x08){
-			cerr << "CPU: D2H DMA error."
-			     << endl;
-
+			SC_REPORT_ERROR("CPU", "D2H DMA error");
 			return false;
 		}
 
@@ -317,9 +296,7 @@ bool CPU::postprocess_and_save(){
 	vector<dcp::transmission_t> raw_transmission(static_cast<std::size_t>(pixel_count));
 
 	if(!ddr_read(output_ddr_address, reinterpret_cast<unsigned char*>(raw_transmission.data()), static_cast<unsigned int>(output_size))){
-		cerr << "CPU: Failed to read transmission map from DDR."
-		     << endl;
-
+		SC_REPORT_ERROR("CPU", "Failed to read transmission map from DDR");
 		return false;
 	}
 
@@ -348,9 +325,7 @@ bool CPU::postprocess_and_save(){
 	assign_data(output_image.data, &recovered, rows, cols, input_image.channels());
 
 	if(!cv::imwrite(output_path, output_image)){
-		cerr << "CPU: Failed to save output image:"
-		     << output_path << endl;
-
+		SC_REPORT_ERROR("CPU", "Failed to save output image");
 		return false;
 	}
 

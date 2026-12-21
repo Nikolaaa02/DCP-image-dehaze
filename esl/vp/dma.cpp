@@ -227,9 +227,7 @@ void DMA::thread_h2d(){
 				stream_to_ip.write(pixel);
 			}
 		}else{
-			std::cerr << name()
-				  << ": H2D DDR read failed!"
-				  << std::endl;
+			SC_REPORT_ERROR(name(), "H2D DDR read failed!");
 		}
 
 		h2d_error = !success;
@@ -260,9 +258,7 @@ void DMA::thread_d2h(){
 		const bool success = ddr_write(address, buffer.data(), static_cast<unsigned int>(size));
 
 		if(!success){
-			std::cerr << name()
-				  << ": D2H DDR write failed!"
-				  << std::endl;
+			SC_REPORT_ERROR(name(), "D2H DDR write failed!");
 		}
 
 		d2h_error = !success;
