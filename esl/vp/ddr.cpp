@@ -8,7 +8,8 @@ DDR::DDR(sc_core::sc_module_name name, uint64_t size_bytes)
 	socket.register_b_transport(this, &DDR::b_transport);
 }
 
-void DDR::b_transport(tlm::tlm_generic_payload& trans, sc_core::sc_time& delay){
+void DDR::b_transport(int id, tlm::tlm_generic_payload& trans, sc_core::sc_time& delay){
+	(void)id;
 
 	uint64_t address = trans.get_address();
         tlm::tlm_command command = trans.get_command();

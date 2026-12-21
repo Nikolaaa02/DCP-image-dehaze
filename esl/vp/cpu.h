@@ -1,6 +1,15 @@
 #ifndef CPU_H
 #define CPU_H
 
+#include "datatypes.h"
+
+#include <systemc>
+#include <tlm>
+#include <tlm_utils/simple_initiator_socket.h>
+#include <cstdint>
+#include <string>
+#include <opencv2/core.hpp>
+
 class CPU : public sc_core::sc_module{
 
 public:
