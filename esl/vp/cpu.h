@@ -44,7 +44,7 @@ private:
 	bool calculate_dark_channel_and_airlight();
 	bool write_input_image_to_ddr();
 
-	bool transport(tlm::tlm_command command, std::uint64_t address, unsigned char* data, unsigned int lenght);
+	bool transport(tlm::tlm_command command, std::uint64_t address, unsigned char* data, unsigned int length);
 	bool ddr_read(std::uint64_t address, unsigned char* data, unsigned int length);
 	bool ddr_write(std::uint64_t address, const unsigned char* data, unsigned int length);
 
